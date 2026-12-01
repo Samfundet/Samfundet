@@ -125,6 +125,18 @@ RSpec.describe EventsController, type: :controller do
     get :rss, params: { type: 'archive' }, format: :rss
     expect(assigns(:events)).to include(past, upcoming)
   end
+  context 'when rendering the RSS feed' do
+    render_views
+
+    it 'falls back to the stored content type when the image URL has no extension' do
+      event = create(:event, publication_time: 1.day.ago)
+      event.image.image_file.instance_write(:file_name, 'kitteh')
+      event.image.save!(validate: false)
+      get :rss, format: :rss
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('type="image/jpeg"')
+    end
+  end
   it 'exports all event types when no calendar type is specified' do
     event = create(:event, publication_time: 1.day.ago)
     get :ical, format: :ics

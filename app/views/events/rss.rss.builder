@@ -8,13 +8,18 @@ xml.rss version: '2.0', 'xmlns:media' => 'http://search.yahoo.com/mrss/', 'xmlns
 
     @events.sort_by(&:start_time).each do |event|
       xml.item do
-        image_url = asset_url(event.image_or_default.url(:large)).to_s
-        mime = MIME::Types.type_for(image_url.split('?').first).find { |t| t.content_type.start_with?('image/') }
+        image = event.image_or_default
+        image_url = asset_url(image.url(:large)).to_s
+        mime_type = MIME::Types.type_for(image_url.split('?').first)
+                               .find { |t| t.content_type.start_with?('image/') }&.content_type
+        mime_type ||= image.content_type.presence
 
         xml.title event.title
         xml.link event_url(event)
-        xml.enclosure url: image_url, type: mime.content_type, length: 0
-        xml.media :content, url: image_url, type: mime.content_type if mime
+        if mime_type
+          xml.enclosure url: image_url, type: mime_type, length: 0
+          xml.media :content, url: image_url, type: mime_type
+        end
         xml.location event.area_title
         xml.agelimit t("events.#{event.age_limit}")
         xml.prices do
